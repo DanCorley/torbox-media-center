@@ -1,6 +1,6 @@
+import glob
 import logging
 import os
-import shutil
 
 import git
 
@@ -21,17 +21,19 @@ def initializeFolders():
             os.path.join(MOUNT_PATH, "series"),
         ])
     for folder in folders:
-        if os.path.exists(folder):
-            logger.debug(f"Folder {folder} already exists. Deleting...")
-            for item in os.listdir(folder):
-                item_path = os.path.join(folder, item)
-                if os.path.isdir(item_path):
-                    shutil.rmtree(item_path)
-                else:
-                    os.remove(item_path)
-        else:
-            logger.debug(f"Creating folder {folder}...")
-            os.makedirs(folder, exist_ok=True)
+        os.makedirs(folder, exist_ok=True)
+    # Only delete what the app creates: *.strm files and folders left empty by
+    # their removal. Anything else in the mount path belongs to the user.
+    for strm_file in glob.glob(os.path.join(MOUNT_PATH, "**", "*.strm"), recursive=True):
+        try:
+            os.remove(strm_file)
+            logger.debug(f"Removed {strm_file}")
+            dir = os.path.dirname(strm_file)
+            while dir != MOUNT_PATH and not os.listdir(dir):
+                os.rmdir(dir)
+                dir = os.path.dirname(dir)
+        except OSError as e:
+            logger.error(f"Error removing {strm_file}: {e}")
 
 def getAllUserDownloadsFresh():
     all_downloads = []
