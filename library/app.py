@@ -28,7 +28,7 @@ if MOUNT_REFRESH_TIME == "instant":
 if SCAN_METADATA and RAW_MODE:
     SCAN_METADATA = False
     print("!!! RAW_MODE IS NOT COMPATIBLE WITH METADATA SCANNING. Disabling metadata scanning. !!!")
-else:
+elif SCAN_METADATA:
     print("!!! Metadata scanning is enabled. This may slow down the processing of files. !!!")
 
 if MOUNT_REFRESH_TIME == "instant" and SCAN_METADATA:
