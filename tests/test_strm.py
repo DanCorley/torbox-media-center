@@ -15,7 +15,7 @@ os.environ["MOUNT_REFRESH_TIME"] = "normal"
 os.environ["ENABLE_METADATA"] = "false"
 os.environ["RAW_MODE"] = "false"
 
-from functions import appFunctions, stremFilesystemFunctions
+from functions import appFunctions, strmFilesystemFunctions
 
 
 class StrmMountTest(unittest.TestCase):
@@ -23,7 +23,7 @@ class StrmMountTest(unittest.TestCase):
         self.mount = tempfile.mkdtemp()
         patchers = [
             patch.object(appFunctions, "MOUNT_PATH", self.mount),
-            patch.object(stremFilesystemFunctions, "MOUNT_PATH", self.mount),
+            patch.object(strmFilesystemFunctions, "MOUNT_PATH", self.mount),
         ]
         for patcher in patchers:
             patcher.start()
@@ -56,8 +56,8 @@ class StrmMountTest(unittest.TestCase):
             "download_link": "http://link",
         }
         downloads = [dict(base, item_id=1), dict(base, item_id=2)]
-        with patch.object(stremFilesystemFunctions, "getAllUserDownloads", return_value=downloads):
-            stremFilesystemFunctions.runStrm()
+        with patch.object(strmFilesystemFunctions, "getAllUserDownloads", return_value=downloads):
+            strmFilesystemFunctions.runStrm()
 
         folder = os.path.join(self.mount, "movies", "Title (2019)")
         self.assertTrue(os.path.exists(os.path.join(folder, "Title (2019).mkv.strm")))

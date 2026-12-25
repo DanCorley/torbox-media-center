@@ -85,22 +85,6 @@ def getAllData(type: str):
         except Exception as e:  # noqa: BLE001 - database boundary returns failure
             return None, False, f"Error retrieving data. {e}"
 
-def closeDatabase(name: str = "db"):
-    """
-    Closes a database connection and removes it from the cache.
-    """
-    
-    with global_lock:
-        if name in db_connections:
-            try:
-                db_connections[name].close()
-                del db_connections[name]
-                del db_locks[name]
-                return True, "Database closed successfully."
-            except Exception as e:  # noqa: BLE001 - database boundary returns failure
-                return False, f"Error closing database: {e}"
-        return True, "Database was not open."
-
 def closeAllDatabases():
     """
     Closes all database connections.

@@ -19,7 +19,7 @@ os.environ["MOUNT_PATH"] = os.path.join(_WORKDIR, "mount")
 from functions import (
     appFunctions,
     databaseFunctions,
-    stremFilesystemFunctions,
+    strmFilesystemFunctions,
 )
 
 
@@ -39,7 +39,7 @@ class RefreshTest(unittest.TestCase):
         databaseFunctions.closeAllDatabases()
         for name in ("torrents", "usenet", "webdl"):
             databaseFunctions.clearDatabase(name)
-        patcher = patch.object(stremFilesystemFunctions, "runStrm")
+        patcher = patch.object(strmFilesystemFunctions, "runStrm")
         self.run_strm = patcher.start()
         self.addCleanup(patcher.stop)
 
