@@ -1,6 +1,9 @@
-from tinydb import TinyDB
-import threading
 import logging
+import threading
+
+from tinydb import TinyDB
+
+logger = logging.getLogger(__name__)
 
 db_connections = {}
 db_locks = {}
@@ -11,15 +14,14 @@ def getDatabase(name: str = "db"):
     Returns the TinyDB database instance with thread-safe storage.
     Uses a connection pool pattern to avoid creating multiple connections.
     """
-    global db_connections, db_locks # global cause I'm lazy
     
     with global_lock:
         if name not in db_connections:
             try:
                 db_connections[name] = TinyDB(f"{name}.json")
                 db_locks[name] = threading.Lock()
-            except Exception as e:
-                logging.error(f"Error connecting to the database: {e}")
+            except Exception as e:  # noqa: BLE001 - database boundary returns failure
+                logger.error(f"Error connecting to the database: {e}")
                 return None
     
     return db_connections[name]
@@ -28,7 +30,6 @@ def getDatabaseLock(name: str = "db"):
     """
     Returns the lock for the specified database.
     """
-    global db_locks
     
     getDatabase(name)
     return db_locks.get(name)
@@ -47,7 +48,7 @@ def clearDatabase(type: str):
         try:
             db.truncate()
             return True, "Database cleared successfully."
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - database boundary returns failure
             return False, f"Error clearing the database: {e}"
     
 def insertData(data: dict, type: str):
@@ -64,7 +65,7 @@ def insertData(data: dict, type: str):
         try:
             db.insert(data)
             return True, "Data inserted successfully."
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - database boundary returns failure
             return False, f"Error inserting data. {e}"
     
 def getAllData(type: str):
@@ -81,14 +82,13 @@ def getAllData(type: str):
         try:
             data = db.all()
             return data, True, "Data retrieved successfully."
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - database boundary returns failure
             return None, False, f"Error retrieving data. {e}"
 
 def closeDatabase(name: str = "db"):
     """
     Closes a database connection and removes it from the cache.
     """
-    global db_connections, db_locks
     
     with global_lock:
         if name in db_connections:
@@ -97,7 +97,7 @@ def closeDatabase(name: str = "db"):
                 del db_connections[name]
                 del db_locks[name]
                 return True, "Database closed successfully."
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - database boundary returns failure
                 return False, f"Error closing database: {e}"
         return True, "Database was not open."
 
@@ -105,7 +105,6 @@ def closeAllDatabases():
     """
     Closes all database connections.
     """
-    global db_connections, db_locks
     
     with global_lock:
         closed_count = 0
@@ -113,8 +112,8 @@ def closeAllDatabases():
             try:
                 db_connections[name].close()
                 closed_count += 1
-            except Exception as e:
-                logging.error(f"Error closing database {name}: {e}")
+            except Exception as e:  # noqa: BLE001 - database boundary returns failure
+                logger.error(f"Error closing database {name}: {e}")
         
         db_connections.clear()
         db_locks.clear()

@@ -1,24 +1,28 @@
-from library.app import RAW_MODE
-import os
-from library.filesystem import MOUNT_PATH
-import stat
 import errno
-from functions.torboxFunctions import getDownloadLink, downloadFile
+import logging
+import os
+import stat
+import sys
+import threading
 import time
 from datetime import datetime
-import sys
-import logging
-from functions.appFunctions import getAllUserDownloads
-import threading
 from sys import platform
+
+from functions.appFunctions import getAllUserDownloads
+from functions.torboxFunctions import downloadFile, getDownloadLink
+from library.app import RAW_MODE
+from library.filesystem import MOUNT_PATH
+
+logger = logging.getLogger(__name__)
 
 # Pull in some spaghetti to make this stuff work without fuse-py being installed
 try:
-    import _find_fuse_parts # type: ignore # noqa: F401
+    import _find_fuse_parts  # type: ignore # noqa: F401
 except ImportError:
     pass
 import fuse
 from fuse import Fuse
+
 if not hasattr(fuse, '__version__'):
     raise RuntimeError("your fuse-python doesn't know of fuse.__version__, probably it's too old.")
 
@@ -47,8 +51,8 @@ class VirtualFileSystem:
                             current_path = f"{current_path}{part}/"
                             structure.setdefault(current_path, set())
             # Ensure consistent ordering
-            for key in structure:
-                structure[key] = sorted([item for item in structure[key] if item is not None])
+            for key, items in structure.items():
+                structure[key] = sorted([item for item in items if item is not None])
             return structure
         else:
             structure = {
@@ -135,7 +139,7 @@ class FuseStat(fuse.Stat):
 
 class TorBoxMediaCenterFuse(Fuse):
     def __init__(self, *args, **kwargs):
-        super(TorBoxMediaCenterFuse, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
         threading.Thread(target=self.getFiles, daemon=True).start()
 
@@ -155,7 +159,7 @@ class TorBoxMediaCenterFuse(Fuse):
             if files:
                 self.files = files
                 self.vfs = VirtualFileSystem(self.files)
-                logging.debug(f"Updated {len(self.files)} files in VFS")
+                logger.debug(f"Updated {len(self.files)} files in VFS")
             time.sleep(300)
         
     def getattr(self, path):
@@ -182,7 +186,7 @@ class TorBoxMediaCenterFuse(Fuse):
             created_at = file_info.get('created_at')
             if created_at:
                 try:
-                    ts = int(datetime.fromisoformat(created_at.replace("Z", "+00:00")).timestamp())
+                    ts = int(datetime.fromisoformat(created_at.replace("Z", "+00:00")).timestamp())  # noqa: FURB162 - Python 3.10 compat
                     st.st_mtime = ts
                     st.st_ctime = ts
                 except (ValueError, AttributeError):
@@ -208,9 +212,9 @@ class TorBoxMediaCenterFuse(Fuse):
             return -errno.EACCES
     
     def read(self, path, size, offset):
-        logging.debug(f"READ Path: {path}")
-        logging.debug(f"READ Size: {size}")
-        logging.debug(f"READ Offset: {offset}")
+        logger.debug(f"READ Path: {path}")
+        logger.debug(f"READ Size: {size}")
+        logger.debug(f"READ Offset: {offset}")
         file = self.vfs.get_file(path)
 
         if not file:
@@ -242,7 +246,7 @@ class TorBoxMediaCenterFuse(Fuse):
             
             # check for block
             if (path, block_index) not in self.cache:
-                logging.debug(f"Cache miss for block {block_index}, fetching...")
+                logger.debug(f"Cache miss for block {block_index}, fetching...")
                 # get block
                 block_data = downloadFile(download_link, current_block_size, block_offset)
                 if not block_data:
@@ -296,7 +300,7 @@ def runFuse():
     try:
         server.fuse_args.mountpoint = MOUNT_PATH
     except OSError as e:
-        logging.error(f"Error changing directory: {e}")
+        logger.error(f"Error changing directory: {e}")
         sys.exit(1)
     server.main()
 
@@ -304,6 +308,6 @@ def unmountFuse():
     try:
         os.system("fusermount -u " + MOUNT_PATH)
     except OSError as e:
-        logging.error(f"Error unmounting: {e}")
+        logger.error(f"Error unmounting: {e}")
         sys.exit(1)
-    logging.info("Unmounted successfully.")
+    logger.info("Unmounted successfully.")
