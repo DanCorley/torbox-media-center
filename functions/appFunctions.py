@@ -3,7 +3,7 @@ from functions.torboxFunctions import getUserDownloads, DownloadType
 from library.filesystem import MOUNT_METHOD, MOUNT_PATH
 from library.app import MOUNT_REFRESH_TIME
 from library.torbox import TORBOX_API_KEY
-from functions.databaseFunctions import getAllData, clearDatabase
+from functions.databaseFunctions import getAllData, clearDatabase, insertData
 import logging
 import os
 import shutil
@@ -34,19 +34,23 @@ def getAllUserDownloadsFresh():
     all_downloads = []
     logging.info("Fetching all user downloads...")
     for download_type in DownloadType:
-        logging.debug(f"Clearing database for {download_type.value}...")
-        success, detail = clearDatabase(download_type.value)
-        if not success:
-            logging.error(f"Error clearing {download_type.value} database: {detail}")
-            continue
         logging.debug(f"Fetching {download_type.value} downloads...")
         downloads, success, detail = getUserDownloads(download_type)
         if not success:
             logging.error(f"Error fetching {download_type.value}: {detail}")
             continue
+        logging.debug(f"Clearing database for {download_type.value}...")
+        success, detail = clearDatabase(download_type.value)
+        if not success:
+            logging.error(f"Error clearing {download_type.value} database: {detail}")
+            continue
         if not downloads:
             logging.info(f"No {download_type.value} downloads found.")
             continue
+        for download in downloads:
+            stored, detail = insertData(download, download_type.value)
+            if not stored:
+                logging.error(f"Error storing {download_type.value} download: {detail}")
         all_downloads.extend(downloads)
         logging.debug(f"Fetched {len(downloads)} {download_type.value} downloads.")
     return all_downloads

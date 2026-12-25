@@ -1,6 +1,7 @@
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.schedulers.background import BackgroundScheduler
 from functions.appFunctions import bootUp, getMountMethod, getAllUserDownloadsFresh, getMountRefreshTime
+from functions.stremFilesystemFunctions import refreshStrm, runStrm
 from functions.databaseFunctions import closeAllDatabases
 import logging
 from sys import platform
@@ -30,7 +31,7 @@ if __name__ == "__main__":
     user_downloads = getAllUserDownloadsFresh()
 
     scheduler.add_job(
-        getAllUserDownloadsFresh,
+        refreshStrm if mount_method == "strm" else getAllUserDownloadsFresh,
         "interval",
         hours=getMountRefreshTime(),
         id="get_all_user_downloads_fresh",
@@ -39,14 +40,7 @@ if __name__ == "__main__":
     try:
         logging.info("Starting scheduler and mounting...")
         if mount_method == "strm":
-            from functions.stremFilesystemFunctions import runStrm
             runStrm()
-            scheduler.add_job(
-                runStrm,
-                "interval",
-                minutes=5,
-                id="run_strm",
-            )
             scheduler.start()
         elif mount_method == "fuse":
             from functions.fuseFilesystemFunctions import runFuse

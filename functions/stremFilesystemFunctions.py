@@ -4,7 +4,7 @@ import logging
 from datetime import datetime
 from library.app import RAW_MODE
 from library.filesystem import MOUNT_PATH
-from functions.appFunctions import getAllUserDownloads
+from functions.appFunctions import getAllUserDownloads, getAllUserDownloadsFresh
 
 def generateFolderPath(data: dict) -> str | None:
     """
@@ -131,6 +131,11 @@ def runStrm():
                 logging.error(f"Error removing .strm file: {e}")
 
     logging.debug(f"Updated {len(all_downloads)} strm files.")
+
+def refreshStrm():
+    """Refresh the stored download list, then bring .strm files in line with it."""
+    getAllUserDownloadsFresh()
+    runStrm()
 
 def unmountStrm():
     """

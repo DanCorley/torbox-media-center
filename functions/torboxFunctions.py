@@ -6,7 +6,6 @@ import PTN
 from library.torbox import TORBOX_API_KEY
 from library.app import SCAN_METADATA
 from functions.mediaFunctions import constructSeriesTitle, cleanTitle, cleanYear
-from functions.databaseFunctions import insertData
 import os
 import logging
 import traceback
@@ -126,7 +125,6 @@ def process_file(item, file, type):
     metadata = parseMetadata(title_data, file.get("short_name"), item.get("name"))
     data.update(metadata)
     logging.debug(data)
-    insertData(data, type.value)
     return data
 
 def getUserDownloads(type: DownloadType):
