@@ -1,8 +1,8 @@
-apscheduler
-tinydb
-httpx
-python-dotenv
-parse-torrent-title
-fuse-python; sys_platform != "win32" and sys_platform != "darwin"
-git+https://github.com/libfuse/python-fuse; sys_platform == "darwin"
-GitPython
+apscheduler==3.11.4
+tinydb==4.9.0
+httpx==0.29.0
+python-dotenv==1.2.4
+parse-torrent-title==2.8.2
+fuse-python==1.0.9; sys_platform != "win32" and sys_platform != "darwin"
+git+https://github.com/libfuse/python-fuse@a29837b5797edaf283e0209d6167a477c59f9ee9; sys_platform == "darwin"
+GitPython==3.2.1

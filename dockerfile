@@ -15,10 +15,10 @@ ARG TARGETPLATFORM
 RUN echo "Building for $TARGETPLATFORM" && \
     case "$TARGETPLATFORM" in \
         "linux/amd64"|"linux/arm64") \
-            pip install fuse-python \
+            pip install fuse-python==1.0.9 \
             ;; \
         "linux/arm/v7"|"linux/arm/v8") \
-            pip install git+https://github.com/libfuse/python-fuse \
+            pip install git+https://github.com/libfuse/python-fuse@a29837b5797edaf283e0209d6167a477c59f9ee9 \
             ;; \
         *) \
             echo "Unsupported platform: $TARGETPLATFORM" && exit 1 \
