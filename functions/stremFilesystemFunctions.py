@@ -104,17 +104,24 @@ def runStrm():
         file_path = generateFolderPath(download)
         if file_path is None:
             continue
+        file_name = download.get("metadata_filename")
         if RAW_MODE:
-            strm_path = os.path.join(MOUNT_PATH, file_path, f"{download.get('metadata_filename')}.strm")
+            folder = os.path.join(MOUNT_PATH, file_path)
         else:
             type = download.get("metadata_mediatype")
             if type == "movie":
                 type = "movies"
             elif type == "series" or type == "anime":
                 type = "series"
-            strm_path = os.path.join(MOUNT_PATH, type, file_path, f"{download.get('metadata_filename')}.strm")
+            folder = os.path.join(MOUNT_PATH, type, file_path)
+        strm_path = os.path.join(folder, f"{file_name}.strm")
+        if strm_path in new_strm_files:
+            # Two copies of one film share a title/year; keep both, distinguished by item id.
+            base, ext = os.path.splitext(file_name)
+            file_name = f"{base} ({download.get('item_id')}){ext}"
+            strm_path = os.path.join(folder, f"{file_name}.strm")
         new_strm_files.add(strm_path)
-        generateStremFile(file_path, download.get("download_link"), download.get("metadata_mediatype"), download.get("metadata_filename"), download)
+        generateStremFile(file_path, download.get("download_link"), download.get("metadata_mediatype"), file_name, download)
 
     # Remove .strm files for deleted downloads
     for strm_file in existing_strm_files:
