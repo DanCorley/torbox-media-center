@@ -4,8 +4,7 @@ permissions:
 on:
   push:
     branches:
-      - main
-      - dan-test-branch
+      - "**"
     tags:
       - "v*.*.*"
   pull_request:
