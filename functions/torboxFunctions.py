@@ -1,16 +1,21 @@
-from library.http import api_http_client, general_http_client, requestWrapper
-import httpx
-from enum import Enum
-import re
-import PTN
-from library.torbox import TORBOX_API_KEY
-from library.app import SCAN_METADATA
-from functions.mediaFunctions import constructSeriesTitle, cleanTitle, cleanYear
-import os
 import logging
+import multiprocessing
+import os
+import re
 import traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import multiprocessing
+from enum import Enum
+
+import httpx
+import PTN
+
+from functions.mediaFunctions import cleanTitle, cleanYear, constructSeriesTitle
+from library.app import SCAN_METADATA
+from library.http import api_http_client, general_http_client, requestWrapper
+from library.torbox import TORBOX_API_KEY
+
+logger = logging.getLogger(__name__)
+
 
 class DownloadType(Enum):
     torrent = "torrents"
@@ -98,7 +103,7 @@ def process_file(item, file, type):
 
     skip_reason = getSkipReason(item, file, title_data)
     if skip_reason:
-        logging.debug(f"Skipping file {file.get('short_name')} - {skip_reason}")
+        logger.debug(f"Skipping file {file.get('short_name')} - {skip_reason}")
         return None
     
     data = {
@@ -124,7 +129,7 @@ def process_file(item, file, type):
 
     metadata = parseMetadata(title_data, file.get("short_name"), item.get("name"))
     data.update(metadata)
-    logging.debug(data)
+    logger.debug(data)
     return data
 
 def getUserDownloads(type: DownloadType):
@@ -141,16 +146,16 @@ def getUserDownloads(type: DownloadType):
         }
         try:
             response = api_http_client.get(f"/{type.value}/mylist", params=params)
-        except Exception as e:
-            logging.error(f"Error fetching {type.value} at offset {offset}: {e}")
+        except Exception as e:  # noqa: BLE001 - API boundary returns error tuple
+            logger.error(f"Error fetching {type.value} at offset {offset}: {e}")
             return None, False, f"Error fetching {type.value} at offset {offset}: {e}"
         if response.status_code != 200:
             return None, False, f"Error fetching {type.value} at offset {offset}. {response.status_code}"
         try:
             data = response.json().get("data", [])
-        except Exception as e:
-            logging.error(f"Error parsing {type.value} at offset {offset}: {e}")
-            logging.error(f"Response: {response.text}")
+        except Exception as e:  # noqa: BLE001 - malformed response returns error tuple
+            logger.error(f"Error parsing {type.value} at offset {offset}: {e}")
+            logger.error(f"Response: {response.text}")
             return None, False, f"Error parsing {type.value} at offset {offset}. {e}"
         if not data:
             break
@@ -162,13 +167,13 @@ def getUserDownloads(type: DownloadType):
     if not file_data:
         return None, True, f"No {type.value} found."
     
-    logging.debug(f"Fetched {len(file_data)} {type.value} items from API.")
+    logger.debug(f"Fetched {len(file_data)} {type.value} items from API.")
     
     files = []
     
     # Get the number of CPU cores for parallel processing
     max_workers = int(multiprocessing.cpu_count() * 2 - 1)
-    logging.info(f"Processing files with {max_workers} parallel threads")
+    logger.info(f"Processing files with {max_workers} parallel threads")
     
     # Collect all files to process
     files_to_process = []
@@ -192,10 +197,10 @@ def getUserDownloads(type: DownloadType):
                 data = future.result()
                 if data:
                     files.append(data)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - log per-file failure and continue
                 item, file = future_to_file[future]
-                logging.error(f"Error processing file {file.get('short_name', 'unknown')}: {e}")
-                logging.error(traceback.format_exc())
+                logger.error(f"Error processing file {file.get('short_name', 'unknown')}: {e}")
+                logger.error(traceback.format_exc())
             
     return files, True, f"{type.value.capitalize()} fetched successfully."
 
@@ -257,11 +262,9 @@ def downloadFile(url: str, size: int, offset: int = 0):
         **general_http_client.headers,
     }
     response = requestWrapper(general_http_client, "GET", url, headers=headers)
-    if response.status_code == httpx.codes.OK:
-        return response.content
-    elif response.status_code == httpx.codes.PARTIAL_CONTENT:
+    if response.status_code == httpx.codes.OK or response.status_code == httpx.codes.PARTIAL_CONTENT:
         return response.content
     else:
-        logging.error(f"Error downloading file: {response.status_code}")
-        raise Exception(f"Error downloading file: {response.status_code}")
+        logger.error(f"Error downloading file: {response.status_code}")
+        raise RuntimeError(f"Error downloading file: {response.status_code}")
     

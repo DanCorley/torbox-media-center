@@ -16,9 +16,11 @@ os.environ["ENABLE_METADATA"] = "false"
 os.environ["RAW_MODE"] = "false"
 os.environ["MOUNT_PATH"] = os.path.join(_WORKDIR, "mount")
 
-from functions import appFunctions  # noqa: E402
-from functions import databaseFunctions  # noqa: E402
-from functions import stremFilesystemFunctions  # noqa: E402
+from functions import (
+    appFunctions,
+    databaseFunctions,
+    stremFilesystemFunctions,
+)
 
 
 def _downloads(torrents):

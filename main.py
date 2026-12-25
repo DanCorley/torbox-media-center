@@ -1,9 +1,18 @@
-from apscheduler.schedulers.blocking import BlockingScheduler
-from apscheduler.schedulers.background import BackgroundScheduler
-from functions.appFunctions import bootUp, getMountMethod, getAllUserDownloadsFresh, getMountRefreshTime
-from functions.databaseFunctions import closeAllDatabases
 import logging
-from sys import platform
+import sys
+
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.schedulers.blocking import BlockingScheduler
+
+from functions.appFunctions import (
+    bootUp,
+    getAllUserDownloadsFresh,
+    getMountMethod,
+    getMountRefreshTime,
+)
+from functions.databaseFunctions import closeAllDatabases
+
+logger = logging.getLogger(__name__)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -19,13 +28,13 @@ if __name__ == "__main__":
     if mount_method == "strm":
         scheduler = BlockingScheduler()
     elif mount_method == "fuse":
-        if platform == "win32":
-            logging.error("The FUSE mount method is not supported on Windows. Please use the STRM mount method or run this application on a Linux system.")
-            exit(1)
+        if sys.platform == "win32":
+            logger.error("The FUSE mount method is not supported on Windows. Please use the STRM mount method or run this application on a Linux system.")
+            sys.exit(1)
         scheduler = BackgroundScheduler()
     else:
-        logging.error("Invalid mount method specified.")
-        exit(1)
+        logger.error("Invalid mount method specified.")
+        sys.exit(1)
 
     user_downloads = getAllUserDownloadsFresh()
 
@@ -37,7 +46,7 @@ if __name__ == "__main__":
     )
 
     try:
-        logging.info("Starting scheduler and mounting...")
+        logger.info("Starting scheduler and mounting...")
         if mount_method == "strm":
             scheduler.start()
         elif mount_method == "fuse":
@@ -52,4 +61,4 @@ if __name__ == "__main__":
             from functions.stremFilesystemFunctions import unmountStrm
             unmountStrm()
         closeAllDatabases()
-        exit(0)
+        sys.exit(0)
