@@ -53,6 +53,9 @@ def getAllUserDownloadsFresh():
                 logging.error(f"Error storing {download_type.value} download: {detail}")
         all_downloads.extend(downloads)
         logging.debug(f"Fetched {len(downloads)} {download_type.value} downloads.")
+    if MOUNT_METHOD == "strm":
+        from functions.stremFilesystemFunctions import runStrm
+        runStrm()
     return all_downloads
 
 def getAllUserDownloads():

@@ -37,6 +37,9 @@ class RefreshTest(unittest.TestCase):
         databaseFunctions.closeAllDatabases()
         for name in ("torrents", "usenet", "webdl"):
             databaseFunctions.clearDatabase(name)
+        patcher = patch.object(stremFilesystemFunctions, "runStrm")
+        self.run_strm = patcher.start()
+        self.addCleanup(patcher.stop)
 
     def tearDown(self):
         databaseFunctions.closeAllDatabases()
@@ -62,13 +65,26 @@ class RefreshTest(unittest.TestCase):
         self.assertTrue(success)
         self.assertEqual(rows, [{"file_name": "b.mkv"}])
 
-    def test_refresh_strm_refreshes_then_runs_strm(self):
+    def test_refresh_runs_strm_after_fetch_in_strm_mode(self):
         calls = []
-        with patch.object(stremFilesystemFunctions, "getAllUserDownloadsFresh", side_effect=lambda: calls.append("fetch")), \
-             patch.object(stremFilesystemFunctions, "runStrm", side_effect=lambda: calls.append("strm")):
-            stremFilesystemFunctions.refreshStrm()
 
-        self.assertEqual(calls, ["fetch", "strm"])
+        def fetch(_download_type):
+            calls.append("fetch")
+            return [], True, "none"
+
+        self.run_strm.side_effect = lambda: calls.append("strm")
+        with patch.object(appFunctions, "getUserDownloads", side_effect=fetch):
+            appFunctions.getAllUserDownloadsFresh()
+
+        self.assertEqual(calls[-1], "strm")
+        self.assertTrue(all(call == "fetch" for call in calls[:-1]))
+
+    def test_refresh_skips_strm_in_fuse_mode(self):
+        with patch.object(appFunctions, "MOUNT_METHOD", "fuse"), \
+             patch.object(appFunctions, "getUserDownloads", side_effect=_downloads([])):
+            appFunctions.getAllUserDownloadsFresh()
+
+        self.run_strm.assert_not_called()
 
 
 if __name__ == "__main__":
