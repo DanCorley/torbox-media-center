@@ -1,6 +1,21 @@
+# version control and local tooling
+.git
 .github
-.env.example
-.gitignore
-CHANGELOG.md
+.venv
+.vscode
+.ruff_cache
+__pycache__
+**/__pycache__
+.DS_Store
+.pre-commit-config.yaml
+
+# local runtime data, caches and logs (never part of the image)
+config/data
+config/cache
+config/log
+
+# docs and compose files
 *.md
 *.yaml
+dockerfile
+.dockerignore
