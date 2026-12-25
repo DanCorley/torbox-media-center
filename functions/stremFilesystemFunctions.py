@@ -1,10 +1,14 @@
-import os
 import glob
 import logging
+import os
 from datetime import datetime
+
+from functions.appFunctions import getAllUserDownloads
 from library.app import RAW_MODE
 from library.filesystem import MOUNT_PATH
-from functions.appFunctions import getAllUserDownloads
+
+logger = logging.getLogger(__name__)
+
 
 def generateFolderPath(data: dict) -> str | None:
     """
@@ -53,9 +57,7 @@ def generateStremFile(file_path: str, url: str, type: str, file_name: str, downl
     else:
         if type == "movie":
             type = "movies"
-        elif type == "series":
-            type = "series"
-        elif type == "anime":
+        elif type == "series" or type == "anime":
             type = "series"
         full_path = os.path.join(MOUNT_PATH, type, file_path)
     try:
@@ -76,20 +78,20 @@ def generateStremFile(file_path: str, url: str, type: str, file_name: str, downl
             created_at = download.get("created_at")
             if created_at:
                 try:
-                    ts = datetime.fromisoformat(created_at.replace("Z", "+00:00")).timestamp()
+                    ts = datetime.fromisoformat(created_at.replace("Z", "+00:00")).timestamp()  # noqa: FURB162 - Python 3.10 compat
                     os.utime(strm_file_path, (ts, ts))
                 except (ValueError, AttributeError, OSError):
                     pass  # fall back to current time set by the OS
-        logging.debug(f"Created strm file: {strm_file_path}")
+        logger.debug(f"Created strm file: {strm_file_path}")
         return True
     except FileNotFoundError as e:
-        logging.error(f"Error creating strm file (likely bad naming scheme of file): {e}")
+        logger.error(f"Error creating strm file (likely bad naming scheme of file): {e}")
         return False
     except OSError as e:
-        logging.error(f"Error creating strm file (likely bad or missing permissions): {e}")
+        logger.error(f"Error creating strm file (likely bad or missing permissions): {e}")
         return False
-    except Exception as e:
-        logging.error(f"Error creating strm file: {e}")
+    except Exception as e:  # noqa: BLE001 - unexpected filesystem failure, return False
+        logger.error(f"Error creating strm file: {e}")
         return False
 
 def runStrm():
@@ -108,9 +110,7 @@ def runStrm():
             type = download.get("metadata_mediatype")
             if type == "movie":
                 type = "movies"
-            elif type == "series":
-                type = "series"
-            elif type == "anime":
+            elif type == "series" or type == "anime":
                 type = "series"
             strm_path = os.path.join(MOUNT_PATH, type, file_path, f"{download.get('metadata_filename')}.strm")
         new_strm_files.add(strm_path)
@@ -121,16 +121,16 @@ def runStrm():
         if strm_file not in new_strm_files:
             try:
                 os.remove(strm_file)
-                logging.debug(f"Removed stale .strm file: {strm_file}")
+                logger.debug(f"Removed stale .strm file: {strm_file}")
                 # Remove empty directories
                 dir = os.path.dirname(strm_file)
                 while dir != MOUNT_PATH and not os.listdir(dir):
                     os.rmdir(dir)
                     dir = os.path.dirname(dir)
-            except Exception as e:
-                logging.error(f"Error removing .strm file: {e}")
+            except OSError as e:
+                logger.error(f"Error removing .strm file: {e}")
 
-    logging.debug(f"Updated {len(all_downloads)} strm files.")
+    logger.debug(f"Updated {len(all_downloads)} strm files.")
 
 def unmountStrm():
     """
@@ -143,7 +143,7 @@ def unmountStrm():
     ]
     for folder in folders:
         if os.path.exists(folder):
-            logging.debug(f"Folder {folder} already exists. Deleting...")
+            logger.debug(f"Folder {folder} already exists. Deleting...")
             for item in os.listdir(folder):
                 item_path = os.path.join(folder, item)
                 if os.path.isdir(item_path):

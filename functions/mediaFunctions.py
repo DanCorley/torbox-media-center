@@ -1,5 +1,8 @@
-import re
 import logging
+import re
+
+logger = logging.getLogger(__name__)
+
 
 def constructSeriesTitle(season = None, episode = None, folder: bool = False):
     """
@@ -63,6 +66,6 @@ def cleanYear(year: str | int):
             return int(year)
         else:
             return None
-    except Exception as e:
-        logging.error(f"Error cleaning year: {e}")
+    except Exception as e:  # noqa: BLE001 - parse boundary, return None on bad input
+        logger.error(f"Error cleaning year: {e}")
         return None

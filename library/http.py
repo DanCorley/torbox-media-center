@@ -1,10 +1,14 @@
-import httpx
-from library.torbox import TORBOX_API_KEY
-from library.app import getCurrentVersion
-import time
-import logging
 import hashlib
 import json
+import logging
+import time
+
+import httpx
+
+from library.app import getCurrentVersion
+from library.torbox import TORBOX_API_KEY
+
+logger = logging.getLogger(__name__)
 
 TORBOX_API_URL = "https://api.torbox.app/v1/api"
 USER_AGENT = f"TorBox-Media-Center/{getCurrentVersion()} TorBox/1.0"
@@ -61,7 +65,7 @@ def requestWrapper(client: httpx.Client, method: str, url: str, use_cache: bool 
         if cache_key in _cache:
             cached_time, cached_response = _cache[cache_key]
             if time.time() - cached_time < CACHE_TTL:
-                logging.debug(f"Cache hit for {url}")
+                logger.debug(f"Cache hit for {url}")
                 return cached_response
             else:
                 del _cache[cache_key]
@@ -73,20 +77,20 @@ def requestWrapper(client: httpx.Client, method: str, url: str, use_cache: bool 
             
             if cacheable and cache_key:
                 _cache[cache_key] = (time.time(), response)
-                logging.debug(f"Cached response for {url}")
+                logger.debug(f"Cached response for {url}")
             
             return response
         except httpx.HTTPStatusError as e:
             bad_response_codes = [429]
             if e.response.status_code in bad_response_codes:
                 wait_time = backoff_factor * (2 ** attempt)
-                logging.warning(f"Received {e.response.status_code} for {url}. Retrying in {wait_time:.2f} seconds...")
+                logger.warning(f"Received {e.response.status_code} for {url}. Retrying in {wait_time:.2f} seconds...")
                 time.sleep(wait_time)
             else:
-                logging.error(f"HTTP error for {url}: {e}")
+                logger.error(f"HTTP error for {url}: {e}")
                 raise
         except httpx.RequestError as e:
             wait_time = backoff_factor * (2 ** attempt)
-            logging.warning(f"Request error on {url}: {e}. Retrying in {wait_time:.2f} seconds...")
+            logger.warning(f"Request error on {url}: {e}. Retrying in {wait_time:.2f} seconds...")
             time.sleep(wait_time)
     raise httpx.RequestError(f"Failed to complete request to {url} after {max_retries} attempts.")
