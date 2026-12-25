@@ -21,14 +21,24 @@ fi
 
 clear
 
-current_user=$(whoami)
+# Darwin and Linux differ only in the user's home location.
+case "$(uname)" in
+    Darwin)
+        current_user=$(id -un)
+        home_base="/Users"
+        ;;
+    *)
+        current_user=$(whoami)
+        home_base="/home"
+        ;;
+esac
 
 echo "??? Where would you like the files to be stored ???"
-echo "--- Default: /home/$current_user/torbox-media-center ---"
+echo "--- Default: $home_base/$current_user/torbox-media-center ---"
 read -r storage_path
 
 if [ -z "$storage_path" ]; then
-    storage_path="/home/$current_user/torbox-media-center"
+    storage_path="$home_base/$current_user/torbox-media-center"
 else
     storage_path="$storage_path"
 fi
@@ -86,7 +96,6 @@ echo "=== TorBox Media Center is now running! ==="
 echo ""
 echo "--- Mount Path: $storage_path ---"
 echo "--- Run as: $run_as ---"
-echo "--- API Key: $api_key ---"
 echo "-- To view logs run: sudo docker logs -f torbox-media-center"
 echo "-- To restart the container run: sudo docker restart torbox-media-center"
 echo "-- To stop the container run: sudo docker stop torbox-media-center"

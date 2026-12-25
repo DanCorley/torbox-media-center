@@ -4,13 +4,10 @@ import sys
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.schedulers.blocking import BlockingScheduler
 
-from functions.appFunctions import (
-    bootUp,
-    getAllUserDownloadsFresh,
-    getMountMethod,
-    getMountRefreshTime,
-)
+from functions.appFunctions import bootUp, getAllUserDownloadsFresh
 from functions.databaseFunctions import closeAllDatabases
+from library.app import MOUNT_REFRESH_TIME
+from library.filesystem import MOUNT_METHOD
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +20,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 
 if __name__ == "__main__":
     bootUp()
-    mount_method = getMountMethod()
+    mount_method = MOUNT_METHOD
 
     if mount_method == "strm":
         scheduler = BlockingScheduler()
@@ -41,7 +38,7 @@ if __name__ == "__main__":
     scheduler.add_job(
         getAllUserDownloadsFresh,
         "interval",
-        hours=getMountRefreshTime(),
+        hours=MOUNT_REFRESH_TIME,
         id="get_all_user_downloads_fresh",
     )
 
@@ -58,7 +55,7 @@ if __name__ == "__main__":
             from functions.fuseFilesystemFunctions import unmountFuse
             unmountFuse()
         elif mount_method == "strm":
-            from functions.stremFilesystemFunctions import unmountStrm
+            from functions.strmFilesystemFunctions import unmountStrm
             unmountStrm()
         closeAllDatabases()
         sys.exit(0)

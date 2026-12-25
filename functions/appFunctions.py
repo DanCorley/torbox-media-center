@@ -59,7 +59,7 @@ def getAllUserDownloadsFresh():
         all_downloads.extend(downloads)
         logger.debug(f"Fetched {len(downloads)} {download_type.value} downloads.")
     if MOUNT_METHOD == "strm":
-        from functions.stremFilesystemFunctions import runStrm
+        from functions.strmFilesystemFunctions import runStrm
         runStrm()
     return all_downloads
 
@@ -92,15 +92,6 @@ def bootUp():
     initializeFolders()
 
     return True
-
-def getMountMethod():
-    return MOUNT_METHOD
-
-def getMountPath():
-    return MOUNT_PATH
-
-def getMountRefreshTime():
-    return MOUNT_REFRESH_TIME
 
 def getLatestVersion():
     try:
