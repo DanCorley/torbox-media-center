@@ -4,7 +4,7 @@ import shutil
 
 import git
 
-from functions.databaseFunctions import clearDatabase, getAllData
+from functions.databaseFunctions import clearDatabase, getAllData, insertData
 from functions.torboxFunctions import DownloadType, getUserDownloads
 from library.app import MOUNT_REFRESH_TIME, RAW_MODE, getCurrentVersion
 from library.filesystem import MOUNT_METHOD, MOUNT_PATH
@@ -37,21 +37,28 @@ def getAllUserDownloadsFresh():
     all_downloads = []
     logger.info("Fetching all user downloads...")
     for download_type in DownloadType:
-        logger.debug(f"Clearing database for {download_type.value}...")
-        success, detail = clearDatabase(download_type.value)
-        if not success:
-            logger.error(f"Error clearing {download_type.value} database: {detail}")
-            continue
         logger.debug(f"Fetching {download_type.value} downloads...")
         downloads, success, detail = getUserDownloads(download_type)
         if not success:
             logger.error(f"Error fetching {download_type.value}: {detail}")
             continue
+        logger.debug(f"Clearing database for {download_type.value}...")
+        success, detail = clearDatabase(download_type.value)
+        if not success:
+            logger.error(f"Error clearing {download_type.value} database: {detail}")
+            continue
         if not downloads:
             logger.info(f"No {download_type.value} downloads found.")
             continue
+        for download in downloads:
+            stored, detail = insertData(download, download_type.value)
+            if not stored:
+                logger.error(f"Error storing {download_type.value} download: {detail}")
         all_downloads.extend(downloads)
         logger.debug(f"Fetched {len(downloads)} {download_type.value} downloads.")
+    if MOUNT_METHOD == "strm":
+        from functions.stremFilesystemFunctions import runStrm
+        runStrm()
     return all_downloads
 
 def getAllUserDownloads():

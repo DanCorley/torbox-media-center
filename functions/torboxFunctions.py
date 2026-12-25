@@ -9,7 +9,6 @@ from enum import Enum
 import httpx
 import PTN
 
-from functions.databaseFunctions import insertData
 from functions.mediaFunctions import cleanTitle, cleanYear, constructSeriesTitle
 from library.app import SCAN_METADATA
 from library.http import api_http_client, general_http_client, requestWrapper
@@ -131,7 +130,6 @@ def process_file(item, file, type):
     metadata = parseMetadata(title_data, file.get("short_name"), item.get("name"))
     data.update(metadata)
     logger.debug(data)
-    insertData(data, type.value)
     return data
 
 def getUserDownloads(type: DownloadType):

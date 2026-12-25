@@ -48,14 +48,6 @@ if __name__ == "__main__":
     try:
         logger.info("Starting scheduler and mounting...")
         if mount_method == "strm":
-            from functions.stremFilesystemFunctions import runStrm
-            runStrm()
-            scheduler.add_job(
-                runStrm,
-                "interval",
-                minutes=5,
-                id="run_strm",
-            )
             scheduler.start()
         elif mount_method == "fuse":
             from functions.fuseFilesystemFunctions import runFuse
