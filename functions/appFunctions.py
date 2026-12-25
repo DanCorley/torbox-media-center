@@ -8,7 +8,6 @@ from functions.databaseFunctions import clearDatabase, getAllData, insertData
 from functions.torboxFunctions import DownloadType, getUserDownloads
 from library.app import MOUNT_REFRESH_TIME, RAW_MODE, getCurrentVersion
 from library.filesystem import MOUNT_METHOD, MOUNT_PATH
-from library.torbox import TORBOX_API_KEY
 
 logger = logging.getLogger(__name__)
 
@@ -77,14 +76,13 @@ def bootUp():
     logger.debug("Booting up...")
     logger.info("Mount method: %s", MOUNT_METHOD)
     logger.info("Mount path: %s", MOUNT_PATH)
-    logger.info("TorBox API Key: %s", TORBOX_API_KEY)
     logger.info("Mount refresh time: %s %s", MOUNT_REFRESH_TIME, "hours")
 
     # check version
     latest_version = getLatestVersion()
     current_version = getCurrentVersion()
 
-    if latest_version != current_version:
+    if latest_version and latest_version != current_version:
         logger.warning(f"!!! A new version of TorBox Media Center is available: {latest_version}. You are running version: {current_version}. Please consider updating to the latest version. !!!")
 
     initializeFolders()

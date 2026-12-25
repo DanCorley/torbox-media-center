@@ -94,7 +94,6 @@ echo === TorBox Media Center is now running! ===
 echo.
 echo --- Mount Path: %storage_path% ---
 echo --- Run as: %run_as% ---
-echo --- API Key: %api_key% ---
 echo -- To view logs run: docker logs -f torbox-media-center
 echo -- To restart the container run: docker restart torbox-media-center
 echo -- To stop the container run: docker stop torbox-media-center
