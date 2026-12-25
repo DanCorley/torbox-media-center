@@ -76,9 +76,17 @@ def isExtraFile(title_data: dict, item_name: str) -> bool:
     # The main feature carries release metadata; extras that mimic release-style
     # names still announce themselves via episodeName or a keyword pattern.
     if any(title_data.get(key) for key in RELEASE_TAG_KEYS):
+        episode_name = title_data.get("episodeName") or ""
+        title = title_data.get("title") or ""
+        # A release-tagged file whose bare title is the film itself is the
+        # feature ("Trailer Park Boys The Movie 2006 1080p"), not an extra;
+        # only a keyword in the episode name ("Jungle.2017.Interview.Greg.McLean")
+        # still marks it as one.
+        if matchesItemTitle(title, item_name) and not EXTRA_EPISODE_NAME_PATTERN.search(episode_name):
+            return False
         return bool(
-            EXTRA_EPISODE_NAME_PATTERN.search(title_data.get("episodeName") or "")
-            or EXTRA_TITLE_PATTERN.search(title_data.get("title") or "")
+            EXTRA_EPISODE_NAME_PATTERN.search(episode_name)
+            or EXTRA_TITLE_PATTERN.search(title)
         )
 
     # No release tags and no episode numbering: only keep it if the title
